@@ -11690,18 +11690,15 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
     }
 
     if (event is PointerDownEvent && event.buttons == kPrimaryButton) {
-      if (controller.connection == null ||
-          !controller.connection!.attached ||
-          !focusNode.hasFocus) {
+      if (!focusNode.hasFocus) {
+        // Gaining focus attaches the input connection and syncs it.
         focusNode.requestFocus();
-        if (focusNode.hasFocus) {
-          controller.connection!.setEditingState(
-            TextEditingValue(
-              text: controller.text,
-              selection: controller.selection,
-            ),
-          );
-        }
+      } else if (!readOnly &&
+          !(controller.connection?.attached ?? false)) {
+        // Still focused, but another input client took the connection (or
+        // the platform closed it): attach a fresh one rather than writing to
+        // the detached connection, which asserts.
+        controller.requestImeReset?.call();
       }
       _openedLspActionFromBulbTap = false;
       _onetap.addPointer(event);
